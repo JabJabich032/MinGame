@@ -1,0 +1,323 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading.Tasks;
+
+namespace ConsoleApp4
+{
+    using System;
+    using System.Text;
+
+    class Program
+    {
+        static void Main()
+        {
+            Console.OutputEncoding = Encoding.UTF8;
+            Console.InputEncoding = Encoding.UTF8;
+
+            while (true)
+            {
+                Console.Clear();
+                Console.WriteLine("=== МИНИ-ИГРЫ НА C# ===");
+                Console.WriteLine("1) Викторина");
+                Console.WriteLine("2) Виселица");
+                Console.WriteLine("0) Выход");
+                Console.Write("Выберите игру: ");
+
+                string choice = (Console.ReadLine() ?? string.Empty).Trim();
+
+                if (choice == "1")
+                {
+                    RunQuiz();
+                }
+                else if (choice == "2")
+                {
+                    RunHangman();
+                }
+                else if (choice == "0")
+                {
+                    break;
+                }
+                else
+                {
+                    Console.WriteLine("Некорректный выбор. Нажмите любую клавишу...");
+                    Console.ReadKey();
+                }
+            }
+        }
+
+        static void RunQuiz()
+        {
+            string[] questions =
+            {
+            "Какой язык программирования мы изучаем?",
+            "Сколько бит в одном байте?",
+            "Столица Франции?",
+            "Как называется главный метод в C#-программе?",
+            "Что выведет Console.WriteLine(2 + 2)?"
+        };
+
+            string[,] options =
+            {
+            { "1) Python", "2) C#", "3) Java", "4) C++" },
+            { "1) 4", "2) 8", "3) 16", "4) 32" },
+            { "1) Берлин", "2) Рим", "3) Париж", "4) Мадрид" },
+            { "1) Start", "2) Begin", "3) Main", "4) Run" },
+            { "1) 4", "2) 22", "3) Ошибку", "4) 44" }
+        };
+
+            int[] correct = { 2, 2, 3, 3, 1 };
+            int score = 0;
+            int total = questions.Length;
+
+            Console.Clear();
+            Console.WriteLine("=== ВИКТОРИНА ===");
+            Console.WriteLine($"Правила: вам предстоит ответить на {total} вопросов.");
+            Console.WriteLine("Введите номер варианта от 1 до 4. За каждый верный ответ начисляется 1 балл.");
+            Console.WriteLine("\nНажмите любую клавишу, чтобы начать...");
+            Console.ReadKey();
+
+            for (int i = 0; i < total; i++)
+            {
+                Console.Clear();
+                Console.WriteLine($"Вопрос {i + 1} из {total} | Счёт: {score}");
+                Console.WriteLine(questions[i]);
+                Console.WriteLine();
+
+                for (int j = 0; j < 4; j++)
+                {
+                    Console.WriteLine(options[i, j]);
+                }
+
+                int answer = 0;
+                bool validInput;
+
+                do
+                {
+                    Console.Write("\nВаш ответ (1-4): ");
+                    string input = (Console.ReadLine() ?? string.Empty).Trim();
+                    validInput = int.TryParse(input, out answer) && answer >= 1 && answer <= 4;
+
+                    if (!validInput)
+                    {
+                        Console.WriteLine("Ошибка: введите целое число от 1 до 4.");
+                    }
+                } while (!validInput);
+
+                if (answer == correct[i])
+                {
+                    score++;
+                    Console.WriteLine("Верно!");
+                }
+                else
+                {
+                    string rightOptionText = options[i, correct[i] - 1];
+                    Console.WriteLine($"Неверно, правильный ответ: {rightOptionText}");
+                }
+
+                Console.WriteLine("Нажмите любую клавишу для продолжения...");
+                Console.ReadKey();
+            }
+
+            double percentage = total > 0 ? (double)score / total * 100.0 : 0.0;
+            string title;
+
+            if (percentage < 40.0)
+            {
+                title = "Новичок";
+            }
+            else if (percentage < 70.0)
+            {
+                title = "Знаток";
+            }
+            else if (percentage < 90.0)
+            {
+                title = "Мастер";
+            }
+            else
+            {
+                title = "Гений";
+            }
+
+            Console.Clear();
+            Console.WriteLine("=== ИТОГИ ВИКТОРИНЫ ===");
+            Console.WriteLine($"Правильных ответов: {score} из {total}");
+            Console.WriteLine($"Процент верных ответов: {percentage:F1}%");
+            Console.WriteLine($"Ваш титул: {title}");
+            Console.WriteLine("\nНажмите любую клавишу для возврата в меню...");
+            Console.ReadKey();
+        }
+
+        static void RunHangman()
+        {
+            string[] words =
+            {
+            "программа",
+            "массив",
+            "переменная",
+            "цикл",
+            "условие",
+            "компилятор",
+            "алгоритм",
+            "функция",
+            "интерфейс",
+            "объект"
+        };
+
+            string[] gallows =
+            {
+            "",
+            "",
+            " +---+\n |   |\n     |\n     |\n     |\n     |\n=========",
+            " +---+\n |   |\n O   |\n     |\n     |\n     |\n=========",
+            " +---+\n |   |\n O   |\n |   |\n     |\n     |\n=========",
+            " +---+\n |   |\n O   |\n/|   |\n     |\n     |\n=========",
+            " +---+\n |   |\n O   |\n/|\\  |\n     |\n     |\n=========",
+            " +---+\n |   |\n O   |\n/|\\  |\n/    |\n     |\n=========",
+            " +---+\n |   |\n O   |\n/|\\  |\n/ \\  |\n     |\n========="
+        };
+
+            const int maxErrors = 6;
+            Random random = new Random();
+            string secretWord = words[random.Next(words.Length)].ToUpperInvariant();
+
+            char[] guessedWord = new char[secretWord.Length];
+            for (int i = 0; i < guessedWord.Length; i++)
+            {
+                guessedWord[i] = '_';
+            }
+
+            char[] usedLetters = new char[33];
+            int usedCount = 0;
+            int errors = 0;
+            string statusMessage = string.Empty;
+
+            while (errors < maxErrors && Array.IndexOf(guessedWord, '_') != -1)
+            {
+                Console.Clear();
+                Console.WriteLine("=== ВИСЕЛИЦА ===");
+
+                int artIndex = Math.Min(errors + 2, gallows.Length - 1);
+                Console.WriteLine(gallows[artIndex]);
+                Console.WriteLine();
+
+                Console.Write("Слово: ");
+                for (int i = 0; i < guessedWord.Length; i++)
+                {
+                    Console.Write(guessedWord[i]);
+                    if (i < guessedWord.Length - 1)
+                    {
+                        Console.Write(' ');
+                    }
+                }
+                Console.WriteLine();
+
+                Console.Write("Использованные буквы: ");
+                if (usedCount == 0)
+                {
+                    Console.WriteLine("нет");
+                }
+                else
+                {
+                    for (int i = 0; i < usedCount; i++)
+                    {
+                        Console.Write(usedLetters[i]);
+                        if (i < usedCount - 1)
+                        {
+                            Console.Write(", ");
+                        }
+                    }
+                    Console.WriteLine();
+                }
+
+                Console.WriteLine($"Осталось ошибок: {maxErrors - errors} (допущено: {errors} из {maxErrors})");
+
+                if (!string.IsNullOrEmpty(statusMessage))
+                {
+                    Console.WriteLine(statusMessage);
+                    statusMessage = string.Empty;
+                }
+
+                Console.Write("Введите одну русскую букву: ");
+                string input = (Console.ReadLine() ?? string.Empty).Trim().ToUpperInvariant();
+
+                if (input.Length != 1)
+                {
+                    statusMessage = "Ошибка: введите ровно один символ.";
+                    continue;
+                }
+
+                char letter = input[0];
+                bool isRussianLetter = (letter >= 'А' && letter <= 'Я') || letter == 'Ё';
+
+                if (!isRussianLetter)
+                {
+                    statusMessage = "Ошибка: допускается только одна русская буква.";
+                    continue;
+                }
+
+                bool alreadyUsed = false;
+                for (int i = 0; i < usedCount; i++)
+                {
+                    if (usedLetters[i] == letter)
+                    {
+                        alreadyUsed = true;
+                        break;
+                    }
+                }
+
+                if (alreadyUsed)
+                {
+                    statusMessage = "Эта буква уже была";
+                    continue;
+                }
+
+                if (usedCount < usedLetters.Length)
+                {
+                    usedLetters[usedCount] = letter;
+                    usedCount++;
+                }
+
+                bool found = false;
+                for (int i = 0; i < secretWord.Length; i++)
+                {
+                    if (secretWord[i] == letter)
+                    {
+                        guessedWord[i] = letter;
+                        found = true;
+                    }
+                }
+
+                if (found)
+                {
+                    statusMessage = $"Буква «{letter}» есть в слове!";
+                }
+                else
+                {
+                    errors++;
+                    statusMessage = $"Буквы «{letter}» нет в слове. Ошибка {errors} из {maxErrors}.";
+                }
+            }
+
+            Console.Clear();
+            Console.WriteLine("=== ИТОГ ИГРЫ «ВИСЕЛИЦА» ===");
+            int finalArtIndex = Math.Min(errors + 2, gallows.Length - 1);
+            Console.WriteLine(gallows[finalArtIndex]);
+            Console.WriteLine();
+
+            if (Array.IndexOf(guessedWord, '_') == -1)
+            {
+                Console.WriteLine("Победа!");
+            }
+            else
+            {
+                Console.WriteLine("Проигрыш");
+            }
+
+            Console.WriteLine($"Загаданное слово: {secretWord}");
+            Console.WriteLine("\nНажмите любую клавишу для возврата в меню...");
+            Console.ReadKey();
+        }
+    }
+}
